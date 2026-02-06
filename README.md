@@ -1,59 +1,26 @@
-# Projeto de Resiliência e Proatividade com Erros e Ambientes Intermitentes
+## Testes de Resiliência
+Adicionamos artefatos para facilitar os testes de resiliência:
 
-Este projeto foi desenvolvido para simular um ambiente **intermitente**, onde serviços podem falhar, reiniciar ou enfrentar desafios de conectividade. A ideia é testar e fortalecer a **resiliência** dos microsserviços.
+- `testecarga/locustfile.py` — script Locust para simular carga contra os endpoints transacionais.
+- `docker-compose.resilience.yml` — exemplo de compose que sobe Kafka, Redis, serviços e exposições de métricas.
+- `proativo/` — cliente Python atualizado com retries (tenacity), circuit breaker (pybreaker) e métricas Prometheus.
+- `transacional/RESILIENCE4J_GUIDE.md` — guia com snippets para integrar Resilience4j no serviço transacional (ex.: circuit breaker, retry, timelimiter, bulkhead).
 
-## 🚀 Tecnologias Utilizadas
-- **Kafka** + **Zookeeper**: Sistema de mensageria distribuída
-- **Redis**: Banco de dados em memória
-- **Prometheus** + **Grafana**: Monitoramento de métricas
-- **Kafdrop**: Interface para visualizar tópicos do Kafka
-- **Microsserviços**:
-  - `intermitente-server`
-  - `proativo-server`
-  - `transacional-server`
+Como rodar (exemplo rápido):
 
-## 🛠️ Pré-requisitos
-Certifique-se de que possui:
-- **Docker** instalado ([como instalar](https://docs.docker.com/get-docker/))
-- **Docker Compose** configurado corretamente
+1. Subir os serviços de dependência:
 
-## 📦 Como Rodar o Projeto
-### 1️⃣ Clone o repositório
-```sh
-git git@github.com:GaberRB/resilienciaProativo.git
-cd resilienciaProativo/docker
+   docker compose -f docker-compose.resilience.yml up -d --build
 
+2. Rodar Locust:
 
-2️⃣ Inicie os serviços com Docker Compose
-    docker-compose up -d
-Isso iniciará todos os containers em segundo plano.
+   cd testecarga
+   locust -f locustfile.py --host http://localhost:8081
 
-3️⃣ Verifique se os containers estão rodando
-docker ps
+3. Ver métricas do proativo em: http://localhost:8000
+4. Prometheus: http://localhost:9090, Grafana: http://localhost:3000, Kafdrop: http://localhost:9000
 
-
-🔍 Monitoramento
-- Kafdrop (Interface Kafka): http://localhost:9000
-- Prometheus: http://localhost:9090
-- Grafana: http://localhost:3000
-🛠️ Comandos Úteis
-- Parar os serviços:
-docker-compose down
-- Reiniciar os serviços:
-docker-compose restart
-- Ver logs de erros:
-docker logs transacional-server
-docker logs redis
-docker logs kafka1
-
-
-🐛 Solução de Problemas
-Caso ocorra um erro de conexão com Redis ou Kafka:
-docker-compose restart redis kafka1 transacional-server
-
-
-Se o Redis não estiver respondendo, teste manualmente:
-docker exec -it redis redis-cli ping
-
-
-Se a resposta for PONG, o Redis está funcionando corretamente.
+Próximos passos recomendados (PR checklist):
+- Aplicar Resilience4j diretamente no `transacional` (pom + código) e expor métricas via Micrometer.
+- Implementar DLQ para mensagens Kafka e testar idempotência.
+- Adicionar jobs de chaos (Toxiproxy / Chaos Toolkit) para testes automatizados.
